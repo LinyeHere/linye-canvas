@@ -1,26 +1,29 @@
 # Linye Canvas（灵叶画布）
 
-**一个基于 [ProCraft](https://github.com/bearcraft-studios/procraft) Android 端修改而来的离线绘画框架。**
-项目展示名是中文“灵叶画布”，GitHub 仓库名用英文 `linye-canvas`（GitHub 仓库名不支持中文）。
+Linye Canvas（灵叶画布）是一个基于 [ProCraft](https://github.com/bearcraft-studios/procraft) Android 端修改的离线绘画框架。
 
-本项目不是 ProCraft 官方项目，也不是 linye 线上客户端。它只保留离线画布主体和框架层改动，方便研究和二次开发。
+保留完整的画布、笔刷、图层与导出能力，并加入了一些自己的界面和笔刷调整。适合直接当离线画布用，也适合作为 Android 绘画应用的基础继续二次开发。
 
-## 相对 ProCraft 上游的改动
+> 这是独立维护的修改版，不是 ProCraft 官方项目，也不是 linye 线上客户端。
 
-基于 ProCraft 上游提交 `e28c40c`，修改内容都已写进本仓库：
+## 这个版本改了什么
 
-- 项目更名为 **Linye Canvas / 灵叶画布**，Gradle 工程名为 `LinyeCanvas`
-- Android `applicationId` 改为 `com.linyecanvas.app`，版本号 `1.0.0`
-- 应用名改为“灵叶画布”，替换为 linye 的启动图标和暖色主题底色
-- 画廊标题改为“灵叶画布”，并放大新建画布按钮
+基于 ProCraft 上游提交 `e28c40c`：
+
+- 更名为 **Linye Canvas / 灵叶画布**，Android 包名改为 `com.linyecanvas.app`，版本 `1.0.0`
+- 新的启动图标、暖色主题底色和应用名
+- 画廊标题与新建画布按钮调整
 - 笔刷面板高度缩为 50%，减少遮挡画布；笔刷库增加关闭按钮
 - 分享菜单增加“导出当前图层 PNG”
-- 调整笔刷尺寸曲线，让中间尺寸更粗、100% 上限更明显
-- 新增“柳叶笔”笔刷预设及简体/繁体中文名称
-- 移除其他平台目录（iOS/macOS/Windows 等）和不必要的发布配置
-- **不包含** linye 的账号、云盘、社区、会员、签到、任务、活动、AI 等自研业务或服务端代码
+- 笔刷尺寸曲线调整：中间尺寸更粗，100% 上限更明显
+- 新增“柳叶笔”笔刷预设与中文名称
+- 只保留 Android 端与画布核心，移除了其他平台目录和不必要的发布配置
 
-逐项说明见 [`MODIFICATIONS.md`](MODIFICATIONS.md)，与上游提交的文本差异见 [`CHANGES_FROM_UPSTREAM.patch`](CHANGES_FROM_UPSTREAM.patch)。二进制图标改动见 `MODIFICATIONS.md` 中的清单。
+更细的逐文件说明见 [`MODIFICATIONS.md`](MODIFICATIONS.md)，与上游的文本差异见 [`CHANGES_FROM_UPSTREAM.patch`](CHANGES_FROM_UPSTREAM.patch)。
+
+## 不包含什么
+
+这个仓库只包含离线画布框架，不包含 linye 的账号、云盘、社区、会员、签到、任务、活动、AI 和服务端代码，也不包含任何服务器配置或私有接口。拿它只能构建一个离线画布客户端，不能部署出 linye 的线上服务。
 
 ## 目录
 
@@ -73,11 +76,6 @@ export PROCRAFT_KEY_PASSWORD='your-key-password'
 ```
 
 不配置签名时，release 包会使用 debug key 签名；也可以使用 `-Pprocraft.unsigned=true` 生成未签名包。
-
-## 关于服务端
-
-**本仓库不提供任何后端代码、服务器配置或部署文件。**
-`android/app` 是纯离线画布客户端，不依赖 linye 账号系统、云盘接口或任何私有服务器。
 
 ## 许可证与致谢
 
