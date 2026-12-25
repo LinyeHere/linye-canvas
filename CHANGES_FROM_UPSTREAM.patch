@@ -1,0 +1,253 @@
+diff --git a/android/app/build.gradle.kts b/android/app/build.gradle.kts
+--- a/android/app/build.gradle.kts
++++ b/android/app/build.gradle.kts
+@@ -180,11 +180,11 @@
+     ndkVersion = "29.0.14206865"
+ 
+     defaultConfig {
+-        applicationId = "io.github.artcraftandroid.procraft"
++        applicationId = "com.linyecanvas.app"
+         minSdk = minApi
+         targetSdk = 36
+-        versionCode = appVersionCode
+-        versionName = appVersion
++        versionCode = 1
++        versionName = "1.0.0"
+         ndk { abiFilters.addAll(rustAbis) }
+     }
+ 
+
+diff --git a/android/settings.gradle.kts b/android/settings.gradle.kts
+--- a/android/settings.gradle.kts
++++ b/android/settings.gradle.kts
+@@ -33,7 +33,7 @@
+     }
+ }
+ 
+-rootProject.name = "ProCraft"
++rootProject.name = "LinyeCanvas"
+ include(":app")
+ // ProCraft Pocket's phone interface, in ../pocket, as a library with the core as one under it, for
+ // its own tests (the app compiles the interface's sources itself, and its pocket flavor is the
+
+diff --git a/android/app/src/main/java/io/github/artcraftandroid/procraft/ui/ActionsPanel.kt b/android/app/src/main/java/io/github/artcraftandroid/procraft/ui/ActionsPanel.kt
+--- a/android/app/src/main/java/io/github/artcraftandroid/procraft/ui/ActionsPanel.kt
++++ b/android/app/src/main/java/io/github/artcraftandroid/procraft/ui/ActionsPanel.kt
+@@ -358,6 +358,15 @@
+                 Heading(tr("Share Layers")),
+                 Act(tr("PDF")) { pdfAsking = CanvasViewModel.Export.LAYERS_PDF },
+                 Act(tr("PNG Files")) { share(CanvasViewModel.Export.LAYER_PNGS) },
++                Act(tr("导出当前图层 PNG")) {
++                    scope.launch {
++                        val files = vm.export(CanvasViewModel.Export.LAYER_PNGS, 100)
++                        if (files.isEmpty()) { vm.showNotice(tr("The picture couldn't be exported."), warning = true); return@launch }
++                        val cur = vm.layers.firstOrNull { it.current }
++                        val pick = cur?.let { c -> files.firstOrNull { it.nameWithoutExtension.equals(c.name, true) || it.nameWithoutExtension.contains(c.name, true) } } ?: files.firstOrNull()
++                        if (pick != null) offerToShare(vm, context, listOf(pick), "image/png")
++                    }
++                },
+                 Act(tr("Animated GIF")) { vm.animatedExport = CanvasViewModel.Animated.GIF },
+                 Act(tr("Animated PNG")) { vm.animatedExport = CanvasViewModel.Animated.PNG },
+                 Act(tr("Animated MP4")) { vm.animatedExport = CanvasViewModel.Animated.MP4 },
+
+diff --git a/android/app/src/main/java/io/github/artcraftandroid/procraft/ui/AppRoot.kt b/android/app/src/main/java/io/github/artcraftandroid/procraft/ui/AppRoot.kt
+--- a/android/app/src/main/java/io/github/artcraftandroid/procraft/ui/AppRoot.kt
++++ b/android/app/src/main/java/io/github/artcraftandroid/procraft/ui/AppRoot.kt
+@@ -512,7 +512,7 @@
+                             LayersPanel(vm, arrowX, at.heightIn(max = room - Pc.BarHeight - Pc.PopoverGap))
+                         }
+                         Panel.COLOR -> ColorPanel(vm, arrowX, room, at)
+-                        Panel.BRUSHES -> BrushLibrary(vm, arrowX, at.height(room - Pc.BarHeight - 25.dp))
++                        Panel.BRUSHES -> BrushLibrary(vm, arrowX, at.height((room - Pc.BarHeight - 25.dp) * 0.50f))
+                         // ending 25 above the screen's edge, their rows scrolling (as measured)
+                         Panel.ACTIONS -> ActionsPanel(vm, arrowX, at.heightIn(max = room - Pc.BarHeight - 25.dp))
+                         Panel.ADJUSTMENTS -> AdjustmentsPanel(vm, arrowX, at.heightIn(max = room - Pc.BarHeight - 25.dp))
+
+diff --git a/android/app/src/main/java/io/github/artcraftandroid/procraft/ui/BrushLibrary.kt b/android/app/src/main/java/io/github/artcraftandroid/procraft/ui/BrushLibrary.kt
+--- a/android/app/src/main/java/io/github/artcraftandroid/procraft/ui/BrushLibrary.kt
++++ b/android/app/src/main/java/io/github/artcraftandroid/procraft/ui/BrushLibrary.kt
+@@ -463,7 +463,11 @@
+                     ) {
+                         Text(tr("Delete"), color = SwipeInk, fontSize = 15.sp, maxLines = 1)
+                     }
+-                } else Box(Modifier.padding(top = 12.dp).size(41.dp, 40.dp).clickable { adding = true }, contentAlignment = Alignment.Center) {
++                } else Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
++                    Box(Modifier.size(41.dp, 40.dp).clickable { vm.closePanels() }, contentAlignment = Alignment.Center) {
++                        Text("\u2715", color = Pc.PanelGlyph, fontSize = 17.sp, fontWeight = FontWeight.Bold)
++                    }
++                    Box(Modifier.size(41.dp, 40.dp).clickable { adding = true }, contentAlignment = Alignment.Center) {
+                     Icon(PcIcons.PlusMedium, contentDescription = tr("Add"), tint = Pc.PanelGlyph, modifier = Modifier.requiredSize(41.dp))
+                     // hangs below the plus, their right edges in line
+                     LibraryMenu(adding, androidx.compose.ui.graphics.TransformOrigin(1f, 0f), MenuPlace { a, size -> IntOffset(a.right - size.width, a.bottom) }, onDismiss = { adding = false }, overPanel = true) {
+@@ -483,6 +487,7 @@
+                             adding = false
+                             vm.pickBrushFile?.invoke()
+                         }
++                    }
+                     }
+                 }
+             }
+
+diff --git a/android/app/src/main/java/io/github/artcraftandroid/procraft/ui/GalleryScreen.kt b/android/app/src/main/java/io/github/artcraftandroid/procraft/ui/GalleryScreen.kt
+--- a/android/app/src/main/java/io/github/artcraftandroid/procraft/ui/GalleryScreen.kt
++++ b/android/app/src/main/java/io/github/artcraftandroid/procraft/ui/GalleryScreen.kt
+@@ -206,7 +206,7 @@
+         val dropCell = cellSize(screenWidth, columns)
+         // the title row laid out for the window (the shared core's rules): the buttons that fit,
+         // the rest under More, and the title on one line, shrunk to fit beside them
+-        val titleText = vm.openStack?.name ?: tr("ProCraft")
++        val titleText = vm.openStack?.name ?: tr("灵叶画布")
+         val titleStyle = androidx.compose.material3.LocalTextStyle.current.merge(androidx.compose.ui.text.TextStyle(fontSize = 36.sp, fontWeight = FontWeight.Bold))
+         val titleMeasurer = androidx.compose.ui.text.rememberTextMeasurer()
+         val titleSize = remember(titleText, titleStyle) { titleMeasurer.measure(titleText, titleStyle, softWrap = false, maxLines = 1).size }
+@@ -257,7 +257,7 @@
+             if (selecting) {
+                 val pick = picked()
+                 SelectHeader(
+-                    title = vm.openStack?.name ?: "ProCraft",
++                    title = vm.openStack?.name ?: "灵叶画布",
+                     fit = fit,
+                     titleHeight = titleHeight,
+                     count = pick.entries.size,
+@@ -929,7 +929,7 @@
+                 // as wide as there is room beside the capsule, the name on one line in it
+                 Box(Modifier.padding(start = 32.dp, top = 11.dp).size(fit.titleRoom.dp, titleHeight), contentAlignment = Alignment.CenterStart) {
+                     GalleryTitle(
+-                        "ProCraft",
++                        "灵叶画布",
+                         Pc.GalleryTitle,
+                         fit,
+                         Modifier.clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onAbout),
+@@ -949,14 +949,19 @@
+                         GalleryAction.MORE -> onMore
+                         else -> onSelect
+                     }
+-                    Box(Modifier.width(b.width.dp).height(45.dp).clickable(onClick = action), contentAlignment = Alignment.Center) {
++                    Box(Modifier.width(b.width.dp).height(52.dp).clickable(onClick = action), contentAlignment = Alignment.Center) {
+                         CapsuleLabel(b, fit, Pc.GalleryText)
+                     }
+                 }
+             }
+-            Box(Modifier.padding(start = 12.dp).size(44.dp, 45.dp).clickable(onClick = onNew), contentAlignment = Alignment.Center) {
+-                Box(Modifier.size(42.dp).clip(CircleShape).background(Pc.Capsule).border(1.dp, Pc.CapsuleEdge, CircleShape))
+-                Icon(PcIcons.Add, contentDescription = tr("New canvas"), tint = Pc.GalleryText, modifier = Modifier.requiredSize(40.dp))
++            // 顶部导航栏右侧加号：恢复原版 ProCraft 的新建画布入口（弹出尺寸/预设面板）
++            Box(
++                Modifier.padding(start = 12.dp).size(52.dp, 52.dp)
++                    .clip(CircleShape).background(Pc.Capsule).border(1.dp, Pc.CapsuleEdge, CircleShape)
++                    .clickable(onClick = onNew),
++                contentAlignment = Alignment.Center
++            ) {
++                Icon(PcIcons.Add, contentDescription = tr("New canvas"), tint = Pc.GalleryText, modifier = Modifier.requiredSize(30.dp))
+             }
+         }
+     }
+@@ -2007,7 +2012,7 @@
+                     modifier = Modifier.requiredSize(450.dp),
+                 )
+             }
+-            Text(tr("ProCraft"), color = Color.White, fontSize = 64.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.padding(top = 12.dp))
++            Text(tr("灵叶画布"), color = Color.White, fontSize = 64.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.padding(top = 12.dp))
+             Text(
+                 version,
+                 color = AboutInk,
+
+diff --git a/android/app/src/main/res/mipmap-anydpi/ic_launcher.xml b/android/app/src/main/res/mipmap-anydpi/ic_launcher.xml
+--- a/android/app/src/main/res/mipmap-anydpi/ic_launcher.xml
++++ b/android/app/src/main/res/mipmap-anydpi/ic_launcher.xml
+@@ -3,5 +3,4 @@
+ <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+     <background android:drawable="@color/ic_launcher_background" />
+     <foreground android:drawable="@drawable/ic_launcher_foreground" />
+-    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
+ </adaptive-icon>
+
+diff --git a/android/app/src/main/res/values/strings.xml b/android/app/src/main/res/values/strings.xml
+--- a/android/app/src/main/res/values/strings.xml
++++ b/android/app/src/main/res/values/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="app_name" translatable="false">ProCraft</string>
++    <string name="app_name" translatable="false">灵叶画布</string>
+     <string name="widget_recent_name">Recent artwork</string>
+     <string name="widget_recent_description">Opens ProCraft at the artwork you worked on last.</string>
+ </resources>
+
+diff --git a/android/app/src/main/res/values/themes.xml b/android/app/src/main/res/values/themes.xml
+--- a/android/app/src/main/res/values/themes.xml
++++ b/android/app/src/main/res/values/themes.xml
+@@ -2,7 +2,7 @@
+ <resources>
+     <!-- dark, so nothing flashes before the first frame -->
+     <color name="window_background">#FF000000</color>
+-    <color name="ic_launcher_background">#FF0B0B0C</color>
++    <color name="ic_launcher_background">#FFF7F3EA</color>
+ 
+     <style name="Base.Theme.ProCraft" parent="android:Theme.Material.NoActionBar">
+         <item name="android:windowBackground">@color/window_background</item>
+
+diff --git a/crates/core/src/i18n/brush_names/zh-Hans.json b/crates/core/src/i18n/brush_names/zh-Hans.json
+--- a/crates/core/src/i18n/brush_names/zh-Hans.json
++++ b/crates/core/src/i18n/brush_names/zh-Hans.json
+@@ -620,5 +620,6 @@
+     "Yarrow": "蓍草",
+     "Zombie Skin": "僵尸皮肤",
+     "Zzzap": "兹兹"
+-  }
++  },
++  "Willow Leaf": "柳叶笔"
+ }
+
+diff --git a/crates/core/src/i18n/brush_names/zh-Hant.json b/crates/core/src/i18n/brush_names/zh-Hant.json
+--- a/crates/core/src/i18n/brush_names/zh-Hant.json
++++ b/crates/core/src/i18n/brush_names/zh-Hant.json
+@@ -620,5 +620,6 @@
+     "Yarrow": "龍爪草",
+     "Zombie Skin": "喪屍皮膚",
+     "Zzzap": "電光"
+-  }
++  },
++  "Willow Leaf": "柳葉筆"
+ }
+
+diff --git a/crates/core/src/stock_brushes.rs b/crates/core/src/stock_brushes.rs
+--- a/crates/core/src/stock_brushes.rs
++++ b/crates/core/src/stock_brushes.rs
+@@ -2416,6 +2416,21 @@
+     shape: Some(S { pick: Ours(Some(48)), key: 0x950c4e242d915e89, inverted: false }), grain: Some(S { pick: Ours(Some(30)), key: 0x3738b9cae47a3f5a, inverted: false }),
+     metallic: None, roughness: None,
+     sliders: [Some([0.47991973, 1.0]), Some([0.47991973, 0.8]), Some([0.47991973, 1.0])], pressures: [None, None, None], second: None }) },
++B { name: "Willow Leaf",
++    settings: &[(0, 0.1102), (2, 0.0), (7, 0.2017), (8, 0.2957), (12, 0.4417), (13, 0.2327), (15, 0.5056), (16, 0.7485), (18, 0.0), (19, 0.3261), (20, 0.3049), (21, 0.7428), (22, 0.2729), (23, 0.5106), (27, 0.0553), (30, 1.0), (31, 1.0), (37, 1.0), (39, 0.4175), (42, 0.1467), (44, 1.0), (45, 0.0), (50, 0.1281), (51, 0.9124), (58, 1.0), (59, 0.5541), (60, 1.0), (61, 1.0), (91, 1.0), (92, 0.5557), (95, 0.1672), (96, 0.09779), (97, 0.1025), (98, 0.09831), (99, 0.09862), (100, 0.0988), (101, 0.09892), (102, 0.09866), (103, 0.09862), (104, 0.09834), (106, 0.1027), (108, 0.1013), (110, 0.09779), (112, 0.09714), (114, 0.1012), (116, 0.09788), (118, 0.1024), (120, 0.1017), (122, 0.09795), (124, 0.1022), (129, 0.5555), (130, 0.02575), (131, 0.08615), (132, 0.5774), (133, 0.0), (137, 2.0), (138, 0.009805), (139, 1.0), (140, 1.0), (141, 0.7577), (145, 0.1143), (147, 0.5067), (151, 0.09716), (152, 0.5111), (153, 0.09813), (154, 0.5088), (155, 0.1026), (156, 0.2932), (157, 0.3081), (158, 0.3086), (159, 0.2912), (163, 4.0), (166, 0.0), (168, 27.0), (171, 28.0)], unset: &[],
++    max_size: 7.312134, min_size: Some(0.009839), shape_angle: 0.0,
++    pressure_curve: None, size_curve: Some(&[[0.0, 0.0], [0.25, 0.33], [1.0, 1.0]]), opacity_curve: None,
++    curves: &[(C::Hue, L), (C::Saturation, L), (C::Brightness, L), (C::Secondary, L), (C::Flow, L), (C::Bleed, L), (C::Roundness, L)],
++    shape: Some(S { pick: Ours(Some(46)), key: 0xebd8d1dde6b35cb7, inverted: false }), grain: Some(S { pick: Ours(Some(5)), key: 0x699c0d9f80c1d8f2, inverted: false }),
++    metallic: None, roughness: None,
++    sliders: [Some([0.16776316, 1.0]), Some([0.54420215, 0.8]), Some([0.54420215, 1.0])], pressures: [None, None, None], second: Some(&B { name: "Willow Leaf",
++    settings: &[(0, 0.003427), (2, 0.0), (3, 1.0584149), (4, 1.0584149), (15, 0.0), (18, 0.0), (27, 1.0), (30, 1.0), (31, 1.0), (39, 0.1633), (42, 0.08153), (45, 0.0), (46, 0.3251), (47, 0.4864), (57, 0.01018), (58, 0.1953), (59, 0.09824), (60, 0.7849), (91, 1.0), (95, 0.1725), (96, 0.102), (97, 0.09764), (98, 0.1029), (99, 0.1024), (100, 0.09735), (101, 0.102), (102, 0.09743), (103, 0.1027), (104, 0.1028), (106, 0.09872), (108, 0.09804), (110, 0.1023), (112, 0.1025), (114, 0.1019), (116, 0.1026), (118, 0.1019), (120, 0.09859), (122, 0.09755), (124, 0.1013), (131, 0.001512), (132, 0.1579), (133, 0.0), (137, 1.0), (138, 0.1014), (140, 1.0), (141, 0.7679), (145, 0.3083), (147, 0.4909), (152, 0.5124), (153, 0.0973), (154, 0.5143), (155, 0.1019), (156, 0.3042), (157, 0.3067), (158, 0.3082), (159, 0.3068), (161, 0.2), (163, 1.0), (166, 0.0), (168, 27.0)], unset: &[170],
++    max_size: 1.016, min_size: Some(0.009849), shape_angle: 0.0,
++    pressure_curve: None, size_curve: Some(&[[0.0, 0.0], [0.25, 0.33], [1.0, 1.0]]), opacity_curve: None,
++    curves: &[(C::Hue, L), (C::Saturation, L), (C::Brightness, L), (C::Secondary, L), (C::Flow, L), (C::Bleed, L), (C::Roundness, L)],
++    shape: Some(S { pick: Ours(Some(48)), key: 0x950c4e242d915e89, inverted: false }), grain: Some(S { pick: Ours(Some(30)), key: 0x3738b9cae47a3f5a, inverted: false }),
++    metallic: None, roughness: None,
++    sliders: [Some([0.47991973, 1.0]), Some([0.47991973, 0.8]), Some([0.47991973, 1.0])], pressures: [None, None, None], second: None }) },
+ B { name: "Dry Ink",
+     settings: &[(3, 0.2573), (4, 0.2581), (7, 0.1964), (8, 0.2953), (11, 0.279), (12, 0.2087), (13, 1.0), (14, 1.0), (16, 0.8378), (19, 0.02437), (20, 1.0), (21, 1.0), (22, 1.0), (26, 0.2672), (29, 1.0), (39, 0.3376), (57, 0.2389), (59, 0.8648), (89, 0.231), (90, 0.5347), (91, 1.0), (94, 0.1575), (95, 0.09848), (96, 0.0978), (97, 0.1012), (98, 0.1024), (99, 0.101), (100, 0.1016), (101, 0.09795), (102, 0.09759), (103, 0.0975), (104, 0.1014), (106, 0.09766), (108, 0.09885), (110, 0.1012), (112, 0.1025), (114, 0.1024), (116, 0.09744), (118, 0.1029), (120, 0.09791), (122, 0.0976), (124, 0.09788), (129, 1.0), (130, 0.464), (131, 0.4559), (132, 0.4992), (138, 0.8094), (140, 1.0), (141, 0.8264), (145, 0.4115), (147, 0.5106), (151, 0.1027), (152, 0.5074), (153, 0.1027), (154, 0.4938), (155, 0.09796), (163, 2.0), (165, 0.0), (166, 0.0)], unset: &[170],
+     max_size: 0.2769, min_size: Some(0.0007925), shape_angle: 0.0,
+
+diff --git a/crates/engine/src/brush.rs b/crates/engine/src/brush.rs
+--- a/crates/engine/src/brush.rs
++++ b/crates/engine/src/brush.rs
+@@ -1111,7 +1111,8 @@
+         let s = if slider.is_finite() { slider.clamp(0.0, 1.0) } else { 0.5 };
+         let most = self.biggest();
+         let least = self.min_size.min(most);
+-        (least + (most - least) * s.powf(SIZE_CURVE)).max(0.5)
++        // linye: gentler curve so mid sizes read thicker, with a 1.4x top boost
++        ((least + (most - least) * s.powf(1.7)).max(0.5)) * 1.4
+     }
+ 
+     /// The most size drawn (canvas pixels): the brush's own, held to what its spacing allows.
+
