@@ -954,7 +954,7 @@ private fun GalleryHeader(
                     }
                 }
             }
-            // 顶部导航栏右侧加号：恢复原版 ProCraft 的新建画布入口（弹出尺寸/预设面板）
+            // Restore the upstream new-canvas entry on the top-right "+" button.
             Box(
                 Modifier.padding(start = 12.dp).size(52.dp, 52.dp)
                     .clip(CircleShape).background(Pc.Capsule).border(1.dp, Pc.CapsuleEdge, CircleShape)
