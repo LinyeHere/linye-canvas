@@ -954,7 +954,6 @@ private fun GalleryHeader(
                     }
                 }
             }
-            // Restore the upstream new-canvas entry on the top-right "+" button.
             Box(
                 Modifier.padding(start = 12.dp).size(52.dp, 52.dp)
                     .clip(CircleShape).background(Pc.Capsule).border(1.dp, Pc.CapsuleEdge, CircleShape)

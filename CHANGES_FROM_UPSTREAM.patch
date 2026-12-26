@@ -131,7 +131,6 @@ diff --git a/android/app/src/main/java/io/github/artcraftandroid/procraft/ui/Gal
 -            Box(Modifier.padding(start = 12.dp).size(44.dp, 45.dp).clickable(onClick = onNew), contentAlignment = Alignment.Center) {
 -                Box(Modifier.size(42.dp).clip(CircleShape).background(Pc.Capsule).border(1.dp, Pc.CapsuleEdge, CircleShape))
 -                Icon(PcIcons.Add, contentDescription = tr("New canvas"), tint = Pc.GalleryText, modifier = Modifier.requiredSize(40.dp))
-+            // Restore the upstream new-canvas entry on the top-right "+" button.
 +            Box(
 +                Modifier.padding(start = 12.dp).size(52.dp, 52.dp)
 +                    .clip(CircleShape).background(Pc.Capsule).border(1.dp, Pc.CapsuleEdge, CircleShape)
@@ -245,7 +244,6 @@ diff --git a/crates/engine/src/brush.rs b/crates/engine/src/brush.rs
          let most = self.biggest();
          let least = self.min_size.min(most);
 -        (least + (most - least) * s.powf(SIZE_CURVE)).max(0.5)
-+        // linye: gentler curve so mid sizes read thicker, with a 1.4x top boost
 +        ((least + (most - least) * s.powf(1.7)).max(0.5)) * 1.4
      }
  

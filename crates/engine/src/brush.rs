@@ -1111,7 +1111,6 @@ impl Brush {
         let s = if slider.is_finite() { slider.clamp(0.0, 1.0) } else { 0.5 };
         let most = self.biggest();
         let least = self.min_size.min(most);
-        // linye: gentler curve so mid sizes read thicker, with a 1.4x top boost
         ((least + (most - least) * s.powf(1.7)).max(0.5)) * 1.4
     }
 
